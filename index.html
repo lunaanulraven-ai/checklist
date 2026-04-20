@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#0A4D68" />
+<title>Checklists de Manutenção</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+  :root {
+    --bg: #F7F6F2;
+    --card: #FFFFFF;
+    --ink: #0F1720;
+    --ink-2: #475569;
+    --muted: #94A3B8;
+    --line: #E5E7EB;
+    --line-2: #CBD5E1;
+    --accent: #0A4D68;
+    --accent-2: #0C5F82;
+    --accent-ink: #FFFFFF;
+    --ok: #15803D;
+    --warn: #B45309;
+    --danger: #B91C1C;
+    --wa: #25D366;
+    --radius: 14px;
+    --radius-sm: 10px;
+    --shadow: 0 1px 2px rgba(15,23,32,.04), 0 4px 16px rgba(15,23,32,.06);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Instrument Sans', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.45;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: var(--accent);
+    color: var(--accent-ink);
+    padding: 14px 16px;
+    padding-top: calc(14px + env(safe-area-inset-top));
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 2px 8px rgba(10,77,104,.18);
+  }
+  .topbar .back {
+    background: rgba(255,255,255,.14); border: none; color: #fff;
+    width: 40px; height: 40px; border-radius: 10px;
+    font-size: 20px; cursor: pointer; display: none;
+    align-items: center; justify-content: center;
+  }
+  .topbar .back.show { display: flex; }
+  .topbar h1 {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700; font-size: 15px; margin: 0;
+    letter-spacing: 0.02em; text-transform: uppercase;
+    flex: 1; line-height: 1.2;
+  }
+  .topbar .subtitle {
+    font-size: 11px; opacity: .75; font-weight: 500;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    display: block; margin-top: 2px;
+  }
+  .topbar .dashbtn {
+    background: rgba(255,255,255,.14); border: none; color: #fff;
+    padding: 8px 12px; border-radius: 8px; cursor: pointer;
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  }
+
+  .screen { display: none; padding: 20px 16px 120px; max-width: 640px; margin: 0 auto; }
+  .screen.active { display: block; animation: fadeIn .2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  .hero {
+    background: var(--ink);
+    color: #fff;
+    padding: 24px 20px;
+    border-radius: var(--radius);
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: ""; position: absolute; top: -40px; right: -40px;
+    width: 160px; height: 160px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(10,77,104,.6), transparent 70%);
+  }
+  .hero-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 0.15em;
+    text-transform: uppercase; opacity: .6;
+    margin-bottom: 8px;
+  }
+  .hero h2 {
+    margin: 0 0 8px; font-size: 22px; font-weight: 600;
+    line-height: 1.2;
+  }
+  .hero p { margin: 0; opacity: .75; font-size: 14px; }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--ink-2); margin: 24px 4px 10px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-label::before {
+    content: ""; width: 16px; height: 2px; background: var(--accent);
+  }
+
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .list-item {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+    display: flex; align-items: center; gap: 14px;
+    cursor: pointer;
+    transition: transform .08s, border-color .15s, box-shadow .15s;
+    text-align: left;
+    width: 100%;
+    font-family: inherit;
+    color: inherit;
+  }
+  .list-item:active { transform: scale(0.99); }
+  .list-item:hover { border-color: var(--line-2); box-shadow: var(--shadow); }
+  .list-item .icon {
+    width: 44px; height: 44px; flex-shrink: 0;
+    background: var(--bg); border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+  }
+  .list-item .body { flex: 1; min-width: 0; }
+  .list-item .title {
+    font-weight: 600; font-size: 15px; margin: 0 0 2px;
+    color: var(--ink);
+  }
+  .list-item .meta {
+    font-size: 12px; color: var(--ink-2); margin: 0;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.02em;
+  }
+  .list-item .arrow {
+    color: var(--muted); font-size: 20px; flex-shrink: 0;
+  }
+
+  .history-item .title { font-size: 14px; }
+  .history-item .badge {
+    display: inline-block; padding: 2px 8px;
+    background: var(--bg); border: 1px solid var(--line);
+    border-radius: 6px; font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--ink-2); margin-top: 4px;
+  }
+  .badge.synced { border-color: var(--ok); color: var(--ok); }
+  .badge.pending { border-color: var(--warn); color: var(--warn); }
+  .history-empty {
+    text-align: center; padding: 40px 20px;
+    color: var(--ink-2); font-size: 14px;
+  }
+  .history-empty .ico {
+    font-size: 40px; opacity: .3; margin-bottom: 8px;
+  }
+
+  .form-head {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .form-row.single { grid-template-columns: 1fr; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .field input, .field textarea, .field select {
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 15px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: #fff;
+    color: var(--ink);
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+    width: 100%;
+  }
+  .field input:focus, .field textarea:focus, .field select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(10,77,104,.12);
+  }
+  .field textarea { min-height: 80px; resize: vertical; }
+
+  .category {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .category-head {
+    padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer;
+    user-select: none;
+    background: var(--card);
+    border-bottom: 1px solid transparent;
+    transition: border-color .15s;
+  }
+  .category.open .category-head { border-bottom-color: var(--line); }
+  .category-head .ico {
+    font-size: 20px; flex-shrink: 0;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg); border-radius: 8px;
+  }
+  .category-head .title {
+    flex: 1; font-weight: 600; font-size: 15px; color: var(--ink);
+  }
+  .category-head .progress {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; color: var(--ink-2); font-weight: 700;
+    padding: 3px 8px; background: var(--bg);
+    border-radius: 6px;
+  }
+  .category-head .progress.complete {
+    background: var(--ok); color: #fff;
+  }
+  .category-head .chevron {
+    color: var(--muted); font-size: 18px; transition: transform .2s;
+    margin-left: 4px;
+  }
+  .category.open .chevron { transform: rotate(90deg); }
+  .category-body {
+    display: none;
+    padding: 4px 0 12px;
+  }
+  .category.open .category-body { display: block; }
+
+  .check {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 16px;
+    cursor: pointer; user-select: none;
+    min-height: 52px;
+    transition: background .1s;
+  }
+  .check:active { background: var(--bg); }
+  .check input[type="checkbox"] {
+    position: absolute; opacity: 0; pointer-events: none;
+  }
+  .check .box {
+    width: 26px; height: 26px; flex-shrink: 0;
+    border: 2px solid var(--line-2);
+    border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    background: #fff;
+    transition: all .15s;
+    margin-top: 1px;
+  }
+  .check .box::after {
+    content: ""; width: 10px; height: 5px;
+    border-left: 2.5px solid #fff; border-bottom: 2.5px solid #fff;
+    transform: rotate(-45deg) translate(1px, -1px) scale(0);
+    transition: transform .15s;
+  }
+  .check.done .box {
+    background: var(--accent); border-color: var(--accent);
+  }
+  .check.done .box::after { transform: rotate(-45deg) translate(1px, -1px) scale(1); }
+  .check .label {
+    font-size: 15px; line-height: 1.35;
+    flex: 1; color: var(--ink);
+    transition: color .15s;
+    padding-top: 2px;
+  }
+  .check.done .label {
+    color: var(--muted);
+    text-decoration: line-through;
+    text-decoration-thickness: 1.5px;
+  }
+
+  .obs-block, .sig-block {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-top: 16px;
+  }
+  .obs-block h3, .sig-block h3 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--ink-2); margin: 0 0 10px;
+  }
+
+  /* Signature pad */
+  .sig-canvas-wrap {
+    position: relative;
+    background: #fff;
+    border: 2px dashed var(--line-2);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    touch-action: none;
+  }
+  .sig-canvas-wrap.has-signature { border-style: solid; border-color: var(--accent); }
+  .sig-canvas {
+    display: block;
+    width: 100%;
+    height: 180px;
+    cursor: crosshair;
+  }
+  .sig-placeholder {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-size: 14px;
+    pointer-events: none;
+    flex-direction: column; gap: 4px;
+  }
+  .sig-placeholder.hidden { display: none; }
+  .sig-placeholder .big { font-size: 22px; opacity: .4; }
+  .sig-clear {
+    position: absolute; top: 8px; right: 8px;
+    background: rgba(255,255,255,.92);
+    border: 1px solid var(--line);
+    padding: 6px 10px; border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--ink-2);
+    cursor: pointer;
+  }
+
+  .actions {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--card);
+    border-top: 1px solid var(--line);
+    padding: 12px 16px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+    display: flex; gap: 8px;
+    z-index: 40;
+  }
+  .btn {
+    flex: 1;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 14px 12px;
+    border-radius: var(--radius-sm);
+    border: none; cursor: pointer;
+    transition: transform .08s, background .15s;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-2); }
+  .btn-ghost { background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
+  .btn-danger { background: #fff; color: var(--danger); border: 1px solid var(--line); }
+  .btn-wa { background: var(--wa); color: #fff; }
+
+  .progress-bar {
+    position: sticky; top: 0; z-index: 30;
+    background: var(--bg);
+    padding: 10px 16px 6px;
+    margin: -20px -16px 16px;
+  }
+  .progress-bar .track {
+    height: 6px; background: var(--line); border-radius: 3px; overflow: hidden;
+  }
+  .progress-bar .fill {
+    height: 100%; background: var(--accent);
+    width: 0%; transition: width .3s ease;
+  }
+  .progress-bar .txt {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--ink-2); font-weight: 700;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    display: flex; justify-content: space-between;
+    margin-top: 6px;
+  }
+
+  .toast {
+    position: fixed; bottom: 90px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--ink); color: #fff;
+    padding: 12px 18px; border-radius: 10px;
+    font-size: 14px; font-weight: 500;
+    opacity: 0; pointer-events: none;
+    transition: all .25s; z-index: 100;
+    box-shadow: 0 10px 30px rgba(0,0,0,.2);
+    max-width: 90vw; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15,23,32,.5);
+    display: none; align-items: center; justify-content: center;
+    z-index: 200; padding: 20px;
+  }
+  .modal-backdrop.show { display: flex; animation: fadeIn .15s; }
+  .modal {
+    background: var(--card); border-radius: var(--radius);
+    padding: 20px; max-width: 360px; width: 100%;
+  }
+  .modal h3 { margin: 0 0 8px; font-size: 17px; }
+  .modal p { margin: 0 0 16px; color: var(--ink-2); font-size: 14px; }
+  .modal-actions { display: flex; gap: 8px; }
+
+  .detail-meta {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 14px 16px;
+    margin-bottom: 16px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    color: var(--ink-2); line-height: 1.7;
+  }
+  .detail-meta strong { color: var(--ink); font-weight: 700; }
+
+  .sync-indicator {
+    position: fixed; top: calc(62px + env(safe-area-inset-top)); right: 16px;
+    background: var(--card); border: 1px solid var(--line);
+    padding: 6px 10px; border-radius: 20px;
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--ink-2);
+    z-index: 45; display: none;
+    box-shadow: var(--shadow);
+  }
+  .sync-indicator.show { display: flex; align-items: center; gap: 6px; }
+  .sync-indicator .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--warn);
+    animation: pulse 1.2s infinite;
+  }
+  .sync-indicator.ok .dot { background: var(--ok); animation: none; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="back" id="btnBack" aria-label="Voltar">←</button>
+  <h1 id="topTitle">
+    Checklists
+    <span class="subtitle" id="topSubtitle">Manutenção predial</span>
+  </h1>
+  <button class="dashbtn" id="btnDash" title="Abrir dashboard">📊</button>
+</header>
+
+<div class="sync-indicator" id="syncIndicator">
+  <span class="dot"></span>
+  <span id="syncText">Sincronizando...</span>
+</div>
+
+<main class="screen active" id="screenHome">
+  <div class="hero">
+    <div class="hero-label">Sistema de controle</div>
+    <h2>Checklists de manutenção</h2>
+    <p>Selecione o checklist para iniciar um novo preenchimento ou consulte o histórico.</p>
+  </div>
+
+  <div class="section-label">Checklists disponíveis</div>
+  <div class="list" id="listChecklists"></div>
+
+  <div class="section-label">Histórico recente</div>
+  <div class="list" id="listHistory"></div>
+</main>
+
+<main class="screen" id="screenDetail">
+  <div class="progress-bar">
+    <div class="track"><div class="fill" id="progressFill"></div></div>
+    <div class="txt">
+      <span id="progressLabel">0 / 0 itens</span>
+      <span id="progressPct">0%</span>
+    </div>
+  </div>
+
+  <div class="form-head">
+    <div class="form-row">
+      <div class="field">
+        <label>Data</label>
+        <input type="date" id="fieldDate" />
+      </div>
+      <div class="field">
+        <label>Hora</label>
+        <input type="time" id="fieldTime" />
+      </div>
+    </div>
+    <div class="form-row single" style="margin-top:10px">
+      <div class="field">
+        <label>Responsável</label>
+        <input type="text" id="fieldResponsible" placeholder="Nome do responsável" />
+      </div>
+    </div>
+    <div class="form-row single" style="margin-top:10px" id="fieldCondoWrap">
+      <div class="field">
+        <label>Condomínio / Local</label>
+        <input type="text" id="fieldCondo" placeholder="Nome do condomínio" />
+      </div>
+    </div>
+  </div>
+
+  <div id="categoriesWrap"></div>
+
+  <div class="obs-block">
+    <h3>Observações gerais</h3>
+    <textarea id="fieldObs" placeholder="Anote aqui pendências, ocorrências ou observações..."></textarea>
+  </div>
+
+  <div class="sig-block">
+    <h3>Assinatura do responsável</h3>
+    <div class="sig-canvas-wrap" id="sigWrap">
+      <canvas class="sig-canvas" id="sigCanvas"></canvas>
+      <div class="sig-placeholder" id="sigPlaceholder">
+        <div class="big">✍️</div>
+        <div>Assine com o dedo</div>
+      </div>
+      <button class="sig-clear" id="sigClear" type="button">Limpar</button>
+    </div>
+  </div>
+</main>
+
+<main class="screen" id="screenView">
+  <div class="detail-meta" id="viewMeta"></div>
+  <div id="viewBody"></div>
+</main>
+
+<div class="actions" id="actionsBar" style="display:none">
+  <button class="btn btn-ghost" id="btnSave">💾 Salvar</button>
+  <button class="btn btn-wa" id="btnFinish">📤 Finalizar + WhatsApp</button>
+</div>
+
+<div class="actions" id="actionsBarView" style="display:none">
+  <button class="btn btn-danger" id="btnDelete">Excluir</button>
+  <button class="btn btn-ghost" id="btnPdfView">📄 PDF</button>
+  <button class="btn btn-wa" id="btnShareView">📤 WhatsApp</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-backdrop" id="modal">
+  <div class="modal">
+    <h3 id="modalTitle">Confirmar</h3>
+    <p id="modalBody">Tem certeza?</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="modalCancel">Cancelar</button>
+      <button class="btn btn-primary" id="modalOk">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   CONFIG SUPABASE
+   ============================================================ */
+const SUPABASE_URL = 'https://nknvznmhdczalasrcyji.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Egit_cbT4QXFNdh-BwrmPA_Ea9Nqf14';
+const TABLE = 'checklists';
+const DASHBOARD_URL = 'dashboard.html'; // ou URL completa do dashboard hospedado
+
+/* ============================================================
+   DADOS DOS CHECKLISTS
+   ============================================================ */
+const CHECKLISTS = {
+  diario: {
+    id: 'diario',
+    title: 'Checklist Diário — Manutenção',
+    subtitle: 'Auxiliar de manutenção',
+    icon: '🔧',
+    categories: [
+      { title: 'Inspeção Geral', icon: '🔍', items: [
+        'Verificar limpeza e conservação das áreas comuns',
+        'Identificar vazamentos aparentes (água/esgoto)',
+        'Verificar iluminação (lâmpadas queimadas ou piscando)',
+        'Checar portas, portões e fechaduras',
+        'Observar ruídos anormais em equipamentos',
+      ]},
+      { title: 'Sistemas Hidráulicos', icon: '💧', items: [
+        'Verificar nível das cisternas (água potável e poço)',
+        'Checar funcionamento das bombas de água',
+        'Inspecionar sistema de tratamento de água',
+        'Verificar bomba de águas pluviais',
+        'Checar possíveis vazamentos nas tubulações',
+      ]},
+      { title: 'Casa de Bombas / Equipamentos', icon: '⚙️', items: [
+        'Casa de bomba bloco A — funcionamento normal',
+        'Casa de bomba bloco C — funcionamento normal',
+        'Verificar aquecedores (se houver)',
+        'Conferir pressão e ruídos dos sistemas',
+        'Checar quadro elétrico (sem sinais de aquecimento ou falhas)',
+      ]},
+      { title: 'Sistema de Esgoto / ETE', icon: '🧪', items: [
+        'Verificar funcionamento da ETE',
+        'Checar odores anormais',
+        'Inspecionar níveis e fluxo',
+        'Observar necessidade de limpeza/manutenção',
+      ]},
+      { title: 'Sistema Elétrico', icon: '🔌', items: [
+        'Verificar iluminação externa e interna',
+        'Testar dispositivos de emergência (quando aplicável)',
+        'Checar disjuntores e quadros elétricos',
+        'Identificar pontos de risco ou curto',
+      ]},
+      { title: 'Manutenções Corretivas Simples', icon: '🧹', items: [
+        'Troca de lâmpadas',
+        'Pequenos reparos hidráulicos',
+        'Ajustes em portas/fechaduras',
+        'Limpeza de ralos e grelhas',
+      ]},
+      { title: 'Registro de Ocorrências', icon: '📋', items: [
+        'Problemas identificados registrados',
+        'Equipe técnica / supervisão informada',
+        'Materiais solicitados (se necessário)',
+      ]},
+      { title: 'Finalização', icon: '✅', items: [
+        'Todas as atividades foram verificadas',
+        'Pendências reportadas',
+      ]},
+    ]
+  },
+
+  agua: {
+    id: 'agua',
+    title: 'Checklist de Sistemas de Água',
+    subtitle: 'Acompanhamento (não diário)',
+    icon: '💧',
+    categories: [
+      { title: 'Aquecedor', icon: '🔥', items: [
+        'Verificar funcionamento geral',
+        'Inspecionar vazamentos',
+        'Checar válvulas de segurança',
+        'Limpar filtros (se houver)',
+        'Verificar pressão e temperatura',
+        'Inspecionar conexões elétricas ou de gás',
+        'Testar acionamento automático',
+      ]},
+      { title: 'Casa de Bomba — Bloco A e Bloco C', icon: '🚰', items: [
+        'Verificar funcionamento das bombas',
+        'Checar ruídos e vibrações anormais',
+        'Inspecionar vazamentos nas tubulações',
+        'Verificar pressão e vazão',
+        'Testar painéis elétricos e comandos',
+        'Conferir estado de válvulas e registros',
+        'Limpeza geral do ambiente',
+        'Verificar fixação e base das bombas',
+      ]},
+      { title: 'Bomba de Águas Pluviais', icon: '🌧️', items: [
+        'Testar acionamento automático (boia/sensor)',
+        'Verificar obstruções',
+        'Limpar grelhas e caixas de captação',
+        'Inspecionar tubulação de saída',
+        'Checar funcionamento em dias de chuva (se possível)',
+        'Verificar motor e parte elétrica',
+      ]},
+      { title: 'Sistema da ETE', icon: '🧪', items: [
+        'Verificar funcionamento geral do sistema',
+        'Inspecionar bombas e aeradores',
+        'Checar níveis dos tanques',
+        'Verificar odor anormal',
+        'Conferir dosagem de produtos químicos',
+        'Limpeza de grades e filtros',
+        'Analisar parâmetros básicos (pH, turbidez, etc.)',
+        'Verificar descarte de lodo',
+      ]},
+      { title: 'Sistema de Tratamento de Água', icon: '💧', items: [
+        'Verificar filtros e realizar retrolavagem',
+        'Checar dosadores de cloro ou outros produtos',
+        'Medir qualidade da água (pH, cloro residual)',
+        'Inspecionar bombas dosadoras',
+        'Verificar pressão do sistema',
+        'Checar estanqueidade (vazamentos)',
+      ]},
+      { title: 'Cisterna de Água de Poço', icon: '🏗️', items: [
+        'Verificar nível da água',
+        'Inspecionar limpeza interna',
+        'Checar presença de contaminação',
+        'Inspecionar tampas e vedação',
+        'Verificar bomba de recalque',
+        'Analisar qualidade da água periodicamente',
+      ]},
+      { title: 'Cisterna de Água Tratada', icon: '🚿', items: [
+        'Verificar nível e consumo',
+        'Inspecionar limpeza e higienização',
+        'Checar vedação da tampa',
+        'Verificar presença de sujeira ou algas',
+        'Conferir sistema de entrada e saída',
+        'Testar boias e sensores de nível',
+      ]},
+    ]
+  },
+
+  faxina: {
+    id: 'faxina',
+    title: 'Checklist de Faxina — Governança',
+    subtitle: 'Inspeção de limpeza',
+    icon: '🧼',
+    categories: [
+      { title: 'Quarto', icon: '🛏️', items: [
+        'Cama bem arrumada (lençóis limpos e esticados)',
+        'Travesseiros organizados e sem manchas',
+        'Poeira removida de móveis (criado, cabeceira, armário)',
+        'Espelhos limpos e sem marcas',
+        'Lixeiras vazias e higienizadas',
+        'Cortinas/persianas limpas e alinhadas',
+        'Chão limpo (sem cabelo, poeira ou manchas)',
+        'Cheiro agradável (sem mofo ou odores fortes)',
+      ]},
+      { title: 'Banheiro', icon: '🚿', items: [
+        'Vaso sanitário limpo e desinfetado (interno e externo)',
+        'Pia limpa e sem resíduos',
+        'Espelho sem manchas',
+        'Box/chuveiro limpo (sem marcas de sabão ou mofo)',
+        'Ralos limpos e sem odor',
+        'Toalhas limpas e bem dispostas',
+        'Itens repostos (papel higiênico, sabonete)',
+        'Chão limpo e seco',
+      ]},
+      { title: 'Cozinha', icon: '🍽️', items: [
+        'Pia limpa e sem louça acumulada',
+        'Bancadas higienizadas',
+        'Fogão limpo (sem gordura)',
+        'Micro-ondas limpo por dentro e por fora',
+        'Geladeira limpa e organizada (sem alimentos vencidos)',
+        'Lixeira limpa e com saco novo',
+        'Armários limpos externamente',
+        'Chão limpo e sem resíduos',
+      ]},
+      { title: 'Sala', icon: '🛋️', items: [
+        'Sofá limpo (sem sujeira, pelos ou manchas)',
+        'Mesas e superfícies limpas',
+        'Eletrônicos sem poeira',
+        'Objetos organizados',
+        'Chão limpo (varrido/aspirado e passado pano)',
+        'Vidros e espelhos limpos',
+      ]},
+      { title: 'Áreas Gerais', icon: '🚪', items: [
+        'Portas e maçanetas limpas',
+        'Interruptores higienizados',
+        'Rodapés sem poeira',
+        'Lâmpadas/luminárias limpas',
+        'Janelas limpas (vidros e trilhos)',
+      ]},
+      { title: 'Lavanderia / Varanda', icon: '🧺', items: [
+        'Tanque limpo',
+        'Máquina limpa externamente',
+        'Área livre de sujeira',
+        'Lixo removido',
+        'Piso limpo',
+      ]},
+      { title: 'Padrão Final (Inspeção)', icon: '⭐', items: [
+        'Ambiente com cheiro agradável',
+        'Nenhum item esquecido',
+        'Limpeza uniforme em todos os ambientes',
+        'Pronto para uso / hóspede / cliente',
+      ]},
+    ]
+  }
+};
+
+/* ============================================================
+   STORAGE
+   ============================================================ */
+const STORAGE_KEY = 'checklist_history_v2';
+const DRAFT_KEY = 'checklist_draft_v2';
+
+let currentChecklist = null;
+let currentState = null;
+let currentViewRecord = null;
+
+const loadHistory = () => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { return []; } };
+const saveHistory = arr => localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+const saveDraft = s => localStorage.setItem(DRAFT_KEY, JSON.stringify(s));
+const loadDraft = () => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY)); } catch { return null; } };
+const clearDraft = () => localStorage.removeItem(DRAFT_KEY);
+
+/* ============================================================
+   SUPABASE API (sem SDK, fetch puro)
+   ============================================================ */
+async function supabaseInsert(record) {
+  const body = {
+    type: record.type,
+    date: record.date,
+    time: record.time,
+    responsible: record.responsible,
+    condo: record.condo,
+    observations: record.observations,
+    checked: record.checked,
+    signature: record.signature || null,
+    progress_done: record.checked.filter(Boolean).length,
+    progress_total: record.checked.length
+  };
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'apikey': SUPABASE_KEY,
+      'Authorization': `Bearer ${SUPABASE_KEY}`,
+      'Prefer': 'return=representation'
+    },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error(`Supabase erro ${res.status}: ${await res.text()}`);
+  const data = await res.json();
+  return data[0];
+}
+
+async function trySyncPending() {
+  const hist = loadHistory();
+  const pending = hist.filter(r => !r.synced);
+  if (!pending.length) return { synced: 0, failed: 0 };
+
+  showSync('Enviando...', false);
+  let synced = 0, failed = 0;
+  for (const rec of pending) {
+    try {
+      const result = await supabaseInsert(rec);
+      rec.synced = true;
+      rec.remote_id = result.id;
+      synced++;
+    } catch (err) {
+      console.error('Sync failed:', err);
+      failed++;
+    }
+  }
+  saveHistory(hist);
+  if (synced > 0) showSync(`${synced} enviado(s) ✓`, true);
+  else hideSync();
+  return { synced, failed };
+}
+
+function showSync(text, ok) {
+  const el = document.getElementById('syncIndicator');
+  document.getElementById('syncText').textContent = text;
+  el.classList.add('show');
+  el.classList.toggle('ok', !!ok);
+  if (ok) setTimeout(hideSync, 2500);
+}
+function hideSync() { document.getElementById('syncIndicator').classList.remove('show'); }
+
+/* ============================================================
+   NAVEGAÇÃO
+   ============================================================ */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+
+  const back = document.getElementById('btnBack');
+  const top = document.getElementById('topTitle');
+  const sub = document.getElementById('topSubtitle');
+  const actions = document.getElementById('actionsBar');
+  const actionsView = document.getElementById('actionsBarView');
+  const dashbtn = document.getElementById('btnDash');
+
+  actions.style.display = 'none';
+  actionsView.style.display = 'none';
+
+  if (id === 'screenHome') {
+    back.classList.remove('show');
+    top.firstChild.textContent = 'Checklists';
+    sub.textContent = 'Manutenção predial';
+    dashbtn.style.display = 'block';
+  } else if (id === 'screenDetail') {
+    back.classList.add('show');
+    top.firstChild.textContent = currentChecklist.title;
+    sub.textContent = currentChecklist.subtitle;
+    actions.style.display = 'flex';
+    dashbtn.style.display = 'none';
+  } else if (id === 'screenView') {
+    back.classList.add('show');
+    top.firstChild.textContent = currentChecklist.title;
+    sub.textContent = 'Visualizando histórico';
+    actionsView.style.display = 'flex';
+    dashbtn.style.display = 'none';
+  }
+  window.scrollTo(0, 0);
+}
+
+document.getElementById('btnBack').addEventListener('click', () => {
+  if (document.getElementById('screenDetail').classList.contains('active')) {
+    if (hasAnyProgress()) saveDraft(currentState);
+  }
+  renderHome();
+  showScreen('screenHome');
+});
+
+document.getElementById('btnDash').addEventListener('click', () => {
+  window.open(DASHBOARD_URL, '_blank');
+});
+
+/* ============================================================
+   HOME
+   ============================================================ */
+function renderHome() {
+  const list = document.getElementById('listChecklists');
+  list.innerHTML = '';
+  Object.values(CHECKLISTS).forEach(cl => {
+    const total = cl.categories.reduce((acc, c) => acc + c.items.length, 0);
+    const btn = document.createElement('button');
+    btn.className = 'list-item';
+    btn.innerHTML = `
+      <div class="icon">${cl.icon}</div>
+      <div class="body">
+        <p class="title">${cl.title}</p>
+        <p class="meta">${cl.categories.length} categorias · ${total} itens</p>
+      </div>
+      <div class="arrow">›</div>
+    `;
+    btn.addEventListener('click', () => startChecklist(cl.id));
+    list.appendChild(btn);
+  });
+
+  const hist = document.getElementById('listHistory');
+  hist.innerHTML = '';
+  const history = loadHistory().sort((a,b) => b.ts - a.ts);
+  if (!history.length) {
+    hist.innerHTML = `
+      <div class="history-empty">
+        <div class="ico">📋</div>
+        <div>Nenhum checklist preenchido ainda.</div>
+      </div>
+    `;
+    return;
+  }
+  history.slice(0, 20).forEach(rec => {
+    const cl = CHECKLISTS[rec.type];
+    if (!cl) return;
+    const d = new Date(rec.ts);
+    const dateStr = d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+    const total = cl.categories.reduce((acc, c) => acc + c.items.length, 0);
+    const done = (rec.checked || []).filter(Boolean).length;
+    const btn = document.createElement('button');
+    btn.className = 'list-item history-item';
+    const syncBadge = rec.synced
+      ? '<span class="badge synced">✓ Enviado</span>'
+      : '<span class="badge pending">⏳ Não enviado</span>';
+    btn.innerHTML = `
+      <div class="icon">${cl.icon}</div>
+      <div class="body">
+        <p class="title">${cl.title}</p>
+        <p class="meta">${dateStr} · ${rec.responsible || 'sem responsável'}</p>
+        <span class="badge">${done}/${total}</span> ${syncBadge}
+      </div>
+      <div class="arrow">›</div>
+    `;
+    btn.addEventListener('click', () => viewRecord(rec.id));
+    hist.appendChild(btn);
+  });
+}
+
+/* ============================================================
+   INICIAR CHECKLIST
+   ============================================================ */
+function startChecklist(typeId) {
+  currentChecklist = CHECKLISTS[typeId];
+  const draft = loadDraft();
+
+  if (draft && draft.type === typeId) {
+    currentState = draft;
+    showToast('Rascunho recuperado');
+  } else {
+    const now = new Date();
+    currentState = {
+      type: typeId,
+      ts: now.getTime(),
+      date: now.toISOString().slice(0,10),
+      time: now.toTimeString().slice(0,5),
+      responsible: '',
+      condo: '',
+      observations: '',
+      signature: null,
+      checked: currentChecklist.categories.flatMap(c => c.items.map(() => false))
+    };
+  }
+  renderDetail();
+  showScreen('screenDetail');
+}
+
+function renderDetail() {
+  document.getElementById('fieldDate').value = currentState.date;
+  document.getElementById('fieldTime').value = currentState.time;
+  document.getElementById('fieldResponsible').value = currentState.responsible;
+  document.getElementById('fieldCondo').value = currentState.condo;
+  document.getElementById('fieldObs').value = currentState.observations;
+
+  const condoWrap = document.getElementById('fieldCondoWrap');
+  condoWrap.style.display = currentChecklist.id === 'faxina' ? 'none' : 'block';
+
+  const wrap = document.getElementById('categoriesWrap');
+  wrap.innerHTML = '';
+  let idx = 0;
+  currentChecklist.categories.forEach((cat, cIdx) => {
+    const catDiv = document.createElement('div');
+    catDiv.className = 'category' + (cIdx === 0 ? ' open' : '');
+    const startIdx = idx;
+
+    const catItemsHtml = cat.items.map((it, i) => {
+      const globalIdx = startIdx + i;
+      return `
+        <label class="check ${currentState.checked[globalIdx] ? 'done' : ''}" data-idx="${globalIdx}">
+          <input type="checkbox" ${currentState.checked[globalIdx] ? 'checked' : ''} />
+          <span class="box"></span>
+          <span class="label">${escapeHtml(it)}</span>
+        </label>
+      `;
+    }).join('');
+
+    catDiv.innerHTML = `
+      <div class="category-head">
+        <div class="ico">${cat.icon}</div>
+        <div class="title">${escapeHtml(cat.title)}</div>
+        <div class="progress" data-cat="${cIdx}">0/${cat.items.length}</div>
+        <div class="chevron">›</div>
+      </div>
+      <div class="category-body">${catItemsHtml}</div>
+    `;
+    wrap.appendChild(catDiv);
+
+    catDiv.querySelector('.category-head').addEventListener('click', () => {
+      catDiv.classList.toggle('open');
+    });
+
+    catDiv.querySelectorAll('.check').forEach(chk => {
+      chk.addEventListener('click', (e) => {
+        e.preventDefault();
+        const idxAttr = parseInt(chk.dataset.idx);
+        currentState.checked[idxAttr] = !currentState.checked[idxAttr];
+        chk.classList.toggle('done', currentState.checked[idxAttr]);
+        chk.querySelector('input').checked = currentState.checked[idxAttr];
+        updateProgress();
+        saveDraft(currentState);
+        if (navigator.vibrate) navigator.vibrate(10);
+      });
+    });
+
+    idx += cat.items.length;
+  });
+
+  document.getElementById('fieldDate').oninput = e => { currentState.date = e.target.value; saveDraft(currentState); };
+  document.getElementById('fieldTime').oninput = e => { currentState.time = e.target.value; saveDraft(currentState); };
+  document.getElementById('fieldResponsible').oninput = e => { currentState.responsible = e.target.value; saveDraft(currentState); };
+  document.getElementById('fieldCondo').oninput = e => { currentState.condo = e.target.value; saveDraft(currentState); };
+  document.getElementById('fieldObs').oninput = e => { currentState.observations = e.target.value; saveDraft(currentState); };
+
+  initSignaturePad();
+  updateProgress();
+}
+
+function updateProgress() {
+  if (!currentChecklist) return;
+  const total = currentState.checked.length;
+  const done = currentState.checked.filter(Boolean).length;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `${done} / ${total} itens`;
+  document.getElementById('progressPct').textContent = pct + '%';
+
+  let idx = 0;
+  currentChecklist.categories.forEach((cat, cIdx) => {
+    const start = idx, end = idx + cat.items.length;
+    const catDone = currentState.checked.slice(start, end).filter(Boolean).length;
+    const el = document.querySelector(`.progress[data-cat="${cIdx}"]`);
+    if (el) {
+      el.textContent = `${catDone}/${cat.items.length}`;
+      el.classList.toggle('complete', catDone === cat.items.length && cat.items.length > 0);
+    }
+    idx = end;
+  });
+}
+
+function hasAnyProgress() {
+  if (!currentState) return false;
+  return currentState.checked.some(Boolean) || currentState.responsible ||
+         currentState.observations || currentState.condo || currentState.signature;
+}
+
+/* ============================================================
+   ASSINATURA (canvas)
+   ============================================================ */
+let sigCtx = null, sigDrawing = false, sigHasInk = false;
+
+function initSignaturePad() {
+  const canvas = document.getElementById('sigCanvas');
+  const wrap = document.getElementById('sigWrap');
+  const placeholder = document.getElementById('sigPlaceholder');
+
+  // set canvas pixel size (high-DPI)
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  // width may be 0 if hidden — force a reflow via offsetWidth
+  const w = canvas.offsetWidth;
+  const h = 180;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  canvas.style.height = h + 'px';
+  sigCtx = canvas.getContext('2d');
+  sigCtx.scale(dpr, dpr);
+  sigCtx.strokeStyle = '#0F1720';
+  sigCtx.lineWidth = 2;
+  sigCtx.lineCap = 'round';
+  sigCtx.lineJoin = 'round';
+
+  sigHasInk = false;
+  wrap.classList.remove('has-signature');
+  placeholder.classList.remove('hidden');
+
+  // restaurar assinatura se já existe no estado
+  if (currentState.signature) {
+    const img = new Image();
+    img.onload = () => {
+      sigCtx.drawImage(img, 0, 0, w, h);
+      sigHasInk = true;
+      wrap.classList.add('has-signature');
+      placeholder.classList.add('hidden');
+    };
+    img.src = currentState.signature;
+  }
+
+  const getPos = (e) => {
+    const r = canvas.getBoundingClientRect();
+    const x = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
+    const y = (e.touches ? e.touches[0].clientY : e.clientY) - r.top;
+    return { x, y };
+  };
+
+  const start = (e) => {
+    e.preventDefault();
+    sigDrawing = true;
+    const p = getPos(e);
+    sigCtx.beginPath();
+    sigCtx.moveTo(p.x, p.y);
+    if (!sigHasInk) {
+      sigHasInk = true;
+      wrap.classList.add('has-signature');
+      placeholder.classList.add('hidden');
+    }
+  };
+  const move = (e) => {
+    if (!sigDrawing) return;
+    e.preventDefault();
+    const p = getPos(e);
+    sigCtx.lineTo(p.x, p.y);
+    sigCtx.stroke();
+  };
+  const end = () => {
+    if (!sigDrawing) return;
+    sigDrawing = false;
+    currentState.signature = canvas.toDataURL('image/png');
+    saveDraft(currentState);
+  };
+
+  canvas.ontouchstart = start;
+  canvas.ontouchmove = move;
+  canvas.ontouchend = end;
+  canvas.onmousedown = start;
+  canvas.onmousemove = move;
+  canvas.onmouseup = end;
+  canvas.onmouseleave = end;
+
+  document.getElementById('sigClear').onclick = () => {
+    sigCtx.clearRect(0, 0, canvas.width, canvas.height);
+    sigHasInk = false;
+    wrap.classList.remove('has-signature');
+    placeholder.classList.remove('hidden');
+    currentState.signature = null;
+    saveDraft(currentState);
+  };
+}
+
+/* ============================================================
+   AÇÕES: SALVAR / FINALIZAR
+   ============================================================ */
+document.getElementById('btnSave').addEventListener('click', async () => {
+  const rec = saveCurrentToHistory();
+  clearDraft();
+  showToast('Salvando...');
+  await trySyncPending();
+  renderHome();
+  showScreen('screenHome');
+});
+
+document.getElementById('btnFinish').addEventListener('click', async () => {
+  if (!currentState.responsible) {
+    showToast('⚠️ Preencha o nome do responsável');
+    return;
+  }
+  const rec = saveCurrentToHistory();
+  clearDraft();
+
+  showToast('Enviando ao servidor...');
+  await trySyncPending();
+
+  // gera PDF e compartilha via WhatsApp
+  const pdfBlob = buildPDF(rec, CHECKLISTS[rec.type]);
+  await shareViaWhatsApp(rec, pdfBlob);
+
+  renderHome();
+  showScreen('screenHome');
+});
+
+function saveCurrentToHistory() {
+  const hist = loadHistory();
+  const rec = {
+    ...currentState,
+    id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2,7),
+    ts: Date.now(),
+    synced: false
+  };
+  hist.push(rec);
+  saveHistory(hist);
+  return rec;
+}
+
+/* ============================================================
+   WHATSAPP / SHARE
+   ============================================================ */
+function waMessage(rec, cl) {
+  const d = new Date(rec.ts);
+  const total = rec.checked.length;
+  const done = rec.checked.filter(Boolean).length;
+  const pct = Math.round(done / total * 100);
+  const dateStr = d.toLocaleDateString('pt-BR');
+  const timeStr = d.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+
+  let msg = `📋 *${cl.title}*\n`;
+  msg += `📅 ${dateStr} às ${timeStr}\n`;
+  msg += `👤 Responsável: ${rec.responsible || '—'}\n`;
+  if (rec.type !== 'faxina' && rec.condo) msg += `🏢 Local: ${rec.condo}\n`;
+  msg += `✅ Progresso: ${done}/${total} itens (${pct}%)\n`;
+
+  if (rec.observations) {
+    msg += `\n📝 *Observações:*\n${rec.observations}\n`;
+  }
+
+  msg += `\n_Aguardando validação do gerente, supervisor e síndico._`;
+  msg += `\n_Checklist completo no dashboard._`;
+  return msg;
+}
+
+async function shareViaWhatsApp(rec, pdfBlob) {
+  const cl = CHECKLISTS[rec.type];
+  const text = waMessage(rec, cl);
+  const filename = pdfFilename(rec);
+  const file = new File([pdfBlob], filename, { type: 'application/pdf' });
+
+  // tentativa 1: Web Share API com arquivo (Android, iOS 16+)
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({
+        files: [file],
+        title: cl.title,
+        text: text
+      });
+      showToast('Compartilhado ✓');
+      return;
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+    }
+  }
+
+  // tentativa 2: baixa o PDF + abre WhatsApp só com texto
+  const url = URL.createObjectURL(pdfBlob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+  // abre WhatsApp com mensagem pré-formatada
+  const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
+  setTimeout(() => window.open(waUrl, '_blank'), 400);
+  showToast('PDF baixado + WhatsApp aberto');
+}
+
+/* ============================================================
+   VIEW RECORD
+   ============================================================ */
+function viewRecord(id) {
+  const hist = loadHistory();
+  const rec = hist.find(r => r.id === id);
+  if (!rec) return;
+  currentViewRecord = rec;
+  currentChecklist = CHECKLISTS[rec.type];
+
+  const d = new Date(rec.ts);
+  const dateStr = d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+  const total = rec.checked.length;
+  const done = rec.checked.filter(Boolean).length;
+
+  let meta = `
+    <strong>📅 Data:</strong> ${rec.date || '—'} · ${rec.time || '—'}<br/>
+    <strong>👤 Responsável:</strong> ${escapeHtml(rec.responsible || '—')}<br/>
+    ${rec.type !== 'faxina' ? `<strong>🏢 Local:</strong> ${escapeHtml(rec.condo || '—')}<br/>` : ''}
+    <strong>✅ Progresso:</strong> ${done}/${total} itens (${Math.round(done/total*100)}%)<br/>
+    <strong>🕐 Salvo em:</strong> ${dateStr}<br/>
+    <strong>☁️ Status:</strong> ${rec.synced ? '✓ Enviado ao servidor' : '⏳ Não enviado'}
+  `;
+  document.getElementById('viewMeta').innerHTML = meta;
+
+  const body = document.getElementById('viewBody');
+  body.innerHTML = '';
+  let idx = 0;
+  currentChecklist.categories.forEach(cat => {
+    const startIdx = idx;
+    const items = cat.items.map((it, i) => {
+      const isDone = rec.checked[startIdx + i];
+      return `<label class="check ${isDone ? 'done' : ''}" style="pointer-events:none">
+        <span class="box"></span>
+        <span class="label">${escapeHtml(it)}</span>
+      </label>`;
+    }).join('');
+    const catDone = rec.checked.slice(startIdx, startIdx + cat.items.length).filter(Boolean).length;
+    body.insertAdjacentHTML('beforeend', `
+      <div class="category open">
+        <div class="category-head" style="cursor:default">
+          <div class="ico">${cat.icon}</div>
+          <div class="title">${escapeHtml(cat.title)}</div>
+          <div class="progress ${catDone === cat.items.length ? 'complete' : ''}">${catDone}/${cat.items.length}</div>
+        </div>
+        <div class="category-body">${items}</div>
+      </div>
+    `);
+    idx += cat.items.length;
+  });
+
+  if (rec.observations) {
+    body.insertAdjacentHTML('beforeend', `
+      <div class="obs-block">
+        <h3>Observações</h3>
+        <div style="white-space:pre-wrap; font-size:14px; color:var(--ink)">${escapeHtml(rec.observations)}</div>
+      </div>
+    `);
+  }
+
+  if (rec.signature) {
+    body.insertAdjacentHTML('beforeend', `
+      <div class="sig-block">
+        <h3>Assinatura</h3>
+        <img src="${rec.signature}" style="max-width:100%; height:auto; border:1px solid var(--line); border-radius:10px; background:#fff"/>
+      </div>
+    `);
+  }
+
+  showScreen('screenView');
+}
+
+document.getElementById('btnDelete').addEventListener('click', () => {
+  confirmModal('Excluir do celular?', 'O registro no servidor não será afetado. Essa ação só remove do seu celular.', () => {
+    const hist = loadHistory().filter(r => r.id !== currentViewRecord.id);
+    saveHistory(hist);
+    showToast('Removido do celular');
+    renderHome();
+    showScreen('screenHome');
+  });
+});
+
+document.getElementById('btnPdfView').addEventListener('click', () => {
+  const pdfBlob = buildPDF(currentViewRecord, CHECKLISTS[currentViewRecord.type]);
+  const url = URL.createObjectURL(pdfBlob);
+  const a = document.createElement('a');
+  a.href = url; a.download = pdfFilename(currentViewRecord);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast('PDF baixado');
+});
+
+document.getElementById('btnShareView').addEventListener('click', async () => {
+  const pdfBlob = buildPDF(currentViewRecord, CHECKLISTS[currentViewRecord.type]);
+  await shareViaWhatsApp(currentViewRecord, pdfBlob);
+});
+
+/* ============================================================
+   PDF
+   ============================================================ */
+function pdfFilename(rec) {
+  const cl = CHECKLISTS[rec.type];
+  const slug = cl.title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+               .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const d = rec.date || new Date(rec.ts).toISOString().slice(0,10);
+  return `${slug}-${d}.pdf`;
+}
+
+function buildPDF(rec, cl) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const pageW = 210, pageH = 297, margin = 15;
+  let y = margin;
+
+  const accent = [10, 77, 104];
+  const ink = [15, 23, 32];
+  const ink2 = [71, 85, 105];
+  const line = [229, 231, 235];
+
+  doc.setFillColor(...accent);
+  doc.rect(0, 0, pageW, 24, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(13);
+  doc.text(cl.title.toUpperCase(), margin, 12);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.text(cl.subtitle, margin, 18);
+
+  y = 32;
+
+  doc.setTextColor(...ink);
+  doc.setFontSize(9);
+  doc.setDrawColor(...line);
+  doc.setFillColor(250, 250, 248);
+  doc.roundedRect(margin, y, pageW - margin*2, 22, 2, 2, 'FD');
+
+  doc.setFont('helvetica', 'bold');
+  doc.text('DATA', margin + 4, y + 6);
+  doc.text('HORA', margin + 44, y + 6);
+  doc.text('RESPONSÁVEL', margin + 84, y + 6);
+  if (rec.type !== 'faxina') doc.text('LOCAL', pageW - margin - 44, y + 6);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(11);
+  doc.text(rec.date || '—', margin + 4, y + 14);
+  doc.text(rec.time || '—', margin + 44, y + 14);
+  doc.text((rec.responsible || '—').substring(0, 22), margin + 84, y + 14);
+  if (rec.type !== 'faxina') doc.text((rec.condo || '—').substring(0, 20), pageW - margin - 44, y + 14);
+
+  const total = rec.checked.length;
+  const done = rec.checked.filter(Boolean).length;
+  const pct = Math.round(done / total * 100);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.text(`PROGRESSO`, margin + 4, y + 20);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`${done}/${total} itens · ${pct}%`, margin + 32, y + 20);
+
+  y += 28;
+
+  let itemIdx = 0;
+  cl.categories.forEach(cat => {
+    if (y > pageH - 40) { doc.addPage(); y = margin; }
+    doc.setFillColor(...accent);
+    doc.rect(margin, y, pageW - margin*2, 7, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.text(cat.title.toUpperCase(), margin + 3, y + 5);
+    const catDone = rec.checked.slice(itemIdx, itemIdx + cat.items.length).filter(Boolean).length;
+    doc.text(`${catDone}/${cat.items.length}`, pageW - margin - 3, y + 5, { align: 'right' });
+    y += 10;
+
+    doc.setTextColor(...ink);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    cat.items.forEach(it => {
+      if (y > pageH - 20) { doc.addPage(); y = margin; }
+      const checked = rec.checked[itemIdx];
+      doc.setDrawColor(...ink2);
+      doc.setLineWidth(0.3);
+      doc.rect(margin, y - 3.5, 4, 4);
+      if (checked) {
+        doc.setDrawColor(...accent);
+        doc.setLineWidth(0.8);
+        doc.line(margin + 0.7, y - 1.8, margin + 1.7, y - 0.6);
+        doc.line(margin + 1.7, y - 0.6, margin + 3.4, y - 3);
+        doc.setLineWidth(0.3);
+      }
+      const txt = doc.splitTextToSize(it, pageW - margin*2 - 8);
+      doc.setTextColor(checked ? 120 : ink[0], checked ? 120 : ink[1], checked ? 120 : ink[2]);
+      doc.text(txt, margin + 6, y);
+      y += (txt.length * 4.2) + 2;
+      itemIdx++;
+    });
+    y += 3;
+  });
+
+  if (rec.observations && rec.observations.trim()) {
+    if (y > pageH - 40) { doc.addPage(); y = margin; }
+    doc.setFillColor(...accent);
+    doc.rect(margin, y, pageW - margin*2, 7, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.text('OBSERVAÇÕES', margin + 3, y + 5);
+    y += 10;
+
+    doc.setTextColor(...ink);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    const obsLines = doc.splitTextToSize(rec.observations, pageW - margin*2);
+    obsLines.forEach(ln => {
+      if (y > pageH - 15) { doc.addPage(); y = margin; }
+      doc.text(ln, margin, y);
+      y += 5;
+    });
+    y += 5;
+  }
+
+  // Assinatura
+  if (y > pageH - 50) { doc.addPage(); y = margin; }
+  y = Math.max(y, pageH - 50);
+
+  if (rec.signature) {
+    try {
+      doc.addImage(rec.signature, 'PNG', margin, y - 25, 80, 25);
+    } catch (e) { console.error(e); }
+  }
+
+  doc.setDrawColor(...ink2);
+  doc.setLineWidth(0.3);
+  doc.line(margin, y, margin + 80, y);
+  doc.setFontSize(8);
+  doc.setTextColor(...ink2);
+  doc.text(rec.responsible || 'Responsável', margin, y + 4);
+  doc.text('Assinatura do responsável', margin, y + 8);
+
+  // Rodapé
+  const pageCount = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= pageCount; i++) {
+    doc.setPage(i);
+    doc.setFontSize(7);
+    doc.setTextColor(...ink2);
+    const genDate = new Date(rec.ts).toLocaleString('pt-BR');
+    doc.text(`Gerado em ${genDate} · ${cl.title}`, margin, pageH - 6);
+    doc.text(`${i}/${pageCount}`, pageW - margin, pageH - 6, { align: 'right' });
+  }
+
+  return doc.output('blob');
+}
+
+/* ============================================================
+   UTILS
+   ============================================================ */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function confirmModal(title, body, onOk) {
+  const m = document.getElementById('modal');
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').textContent = body;
+  m.classList.add('show');
+  const ok = document.getElementById('modalOk');
+  const cancel = document.getElementById('modalCancel');
+  const clean = () => { m.classList.remove('show'); ok.onclick = null; cancel.onclick = null; };
+  ok.onclick = () => { clean(); onOk(); };
+  cancel.onclick = clean;
+}
+
+function escapeHtml(s) {
+  if (s == null) return '';
+  return String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+renderHome();
+
+// ao abrir, tenta sincronizar pendentes em background
+window.addEventListener('online', trySyncPending);
+setTimeout(() => { trySyncPending().then(() => renderHome()); }, 500);
+</script>
+</body>
+</html>

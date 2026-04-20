@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0A4D68" />
+<title>Dashboard de Checklists</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+  :root {
+    --bg: #F7F6F2;
+    --card: #FFFFFF;
+    --ink: #0F1720;
+    --ink-2: #475569;
+    --muted: #94A3B8;
+    --line: #E5E7EB;
+    --line-2: #CBD5E1;
+    --accent: #0A4D68;
+    --accent-2: #0C5F82;
+    --ok: #15803D;
+    --warn: #B45309;
+    --danger: #B91C1C;
+    --radius: 14px;
+    --radius-sm: 10px;
+    --shadow: 0 1px 2px rgba(15,23,32,.04), 0 4px 16px rgba(15,23,32,.06);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Instrument Sans', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.5;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .topbar {
+    background: var(--accent);
+    color: #fff;
+    padding: 20px 24px;
+    display: flex; align-items: center; gap: 16px;
+    box-shadow: 0 2px 8px rgba(10,77,104,.18);
+  }
+  .topbar .logo {
+    width: 44px; height: 44px;
+    background: rgba(255,255,255,.15);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+  }
+  .topbar h1 {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700; font-size: 16px; margin: 0;
+    letter-spacing: 0.03em; text-transform: uppercase;
+    line-height: 1.2;
+  }
+  .topbar .subtitle {
+    font-size: 12px; opacity: .75; font-weight: 500;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    display: block; margin-top: 3px;
+  }
+  .topbar .refresh {
+    margin-left: auto;
+    background: rgba(255,255,255,.15); border: none; color: #fff;
+    padding: 10px 16px; border-radius: 10px; cursor: pointer;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .topbar .refresh:hover { background: rgba(255,255,255,.25); }
+  .topbar .refresh.loading { opacity: .6; pointer-events: none; }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 24px 60px;
+  }
+
+  /* Stats */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+  }
+  .stat .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; font-weight: 700;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--ink-2); margin-bottom: 8px;
+  }
+  .stat .value {
+    font-size: 28px; font-weight: 700; color: var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    line-height: 1;
+  }
+  .stat .trend {
+    font-size: 12px; color: var(--ink-2);
+    margin-top: 6px;
+  }
+
+  /* Filters */
+  .filters {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 20px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .filter-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; font-weight: 700;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--ink-2);
+    margin-right: 4px;
+  }
+  .chip {
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: #fff;
+    cursor: pointer;
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 13px; font-weight: 500;
+    color: var(--ink-2);
+    transition: all .15s;
+  }
+  .chip:hover { border-color: var(--line-2); }
+  .chip.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .filters .search {
+    flex: 1; min-width: 180px;
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-family: inherit; font-size: 13px;
+    outline: none;
+  }
+  .filters .search:focus { border-color: var(--accent); }
+
+  /* Table */
+  .checklist-list {
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .checklist-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    display: grid;
+    grid-template-columns: 48px 1fr auto auto;
+    gap: 16px;
+    align-items: center;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .checklist-card:hover {
+    border-color: var(--accent);
+    box-shadow: var(--shadow);
+    transform: translateY(-1px);
+  }
+  .checklist-card .ico {
+    width: 48px; height: 48px;
+    background: var(--bg); border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+  }
+  .checklist-card .body {
+    min-width: 0;
+  }
+  .checklist-card .title {
+    font-weight: 600; font-size: 15px;
+    margin: 0 0 4px;
+    color: var(--ink);
+  }
+  .checklist-card .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--ink-2);
+    display: flex; gap: 10px; flex-wrap: wrap;
+  }
+  .checklist-card .meta span {
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .checklist-card .progress-wrap {
+    text-align: right;
+  }
+  .checklist-card .pct {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px; font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .checklist-card .pct.low { color: var(--warn); }
+  .checklist-card .pct.critical { color: var(--danger); }
+  .checklist-card .pct-label {
+    font-size: 11px; color: var(--ink-2);
+    margin-top: 2px;
+  }
+  .checklist-card .arrow {
+    font-size: 22px; color: var(--muted);
+  }
+
+  .empty {
+    text-align: center; padding: 60px 20px;
+    color: var(--ink-2);
+    background: var(--card);
+    border: 1px dashed var(--line-2);
+    border-radius: var(--radius);
+  }
+  .empty .ico { font-size: 48px; opacity: .3; margin-bottom: 12px; }
+  .empty h3 { margin: 0 0 6px; color: var(--ink); }
+
+  .loading {
+    text-align: center; padding: 60px 20px;
+    color: var(--ink-2);
+  }
+  .spinner {
+    width: 32px; height: 32px;
+    border: 3px solid var(--line);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+    margin: 0 auto 12px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error {
+    background: #FEF2F2;
+    border: 1px solid #FEE2E2;
+    color: var(--danger);
+    padding: 16px;
+    border-radius: var(--radius);
+    font-size: 14px;
+  }
+
+  /* Detail modal */
+  .modal-bg {
+    position: fixed; inset: 0;
+    background: rgba(15,23,32,.6);
+    display: none;
+    z-index: 100;
+    overflow-y: auto;
+  }
+  .modal-bg.show { display: block; }
+  .modal-box {
+    max-width: 800px;
+    margin: 40px auto;
+    background: var(--bg);
+    border-radius: var(--radius);
+    overflow: hidden;
+    animation: slideUp .25s ease;
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: none; }
+  }
+  .modal-head {
+    background: var(--accent);
+    color: #fff;
+    padding: 18px 24px;
+    display: flex; align-items: center; gap: 14px;
+    position: sticky; top: 0; z-index: 2;
+  }
+  .modal-head .close {
+    margin-left: auto;
+    background: rgba(255,255,255,.15);
+    border: none; color: #fff;
+    width: 36px; height: 36px; border-radius: 10px;
+    font-size: 18px; cursor: pointer;
+  }
+  .modal-body {
+    padding: 24px;
+  }
+  .modal-body .meta-grid {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 16px;
+  }
+  .meta-grid .item .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; font-weight: 700;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--ink-2); margin-bottom: 4px;
+  }
+  .meta-grid .item .value {
+    font-size: 14px; color: var(--ink); font-weight: 500;
+  }
+
+  .category-view {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .category-view .head {
+    padding: 12px 16px;
+    display: flex; align-items: center; gap: 12px;
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+  }
+  .category-view .head .ico {
+    font-size: 18px;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg); border-radius: 8px;
+  }
+  .category-view .head .title {
+    flex: 1; font-weight: 600; font-size: 14px;
+  }
+  .category-view .head .cat-progress {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; font-weight: 700;
+    padding: 3px 8px; border-radius: 6px;
+    background: var(--bg); color: var(--ink-2);
+  }
+  .category-view .head .cat-progress.complete {
+    background: var(--ok); color: #fff;
+  }
+  .category-view .items {
+    padding: 8px 0;
+  }
+  .check-view {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 8px 16px;
+  }
+  .check-view .box {
+    width: 20px; height: 20px; flex-shrink: 0;
+    border: 2px solid var(--line-2);
+    border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    background: #fff;
+    margin-top: 2px;
+  }
+  .check-view.done .box {
+    background: var(--accent); border-color: var(--accent);
+  }
+  .check-view.done .box::after {
+    content: ""; width: 8px; height: 4px;
+    border-left: 2px solid #fff; border-bottom: 2px solid #fff;
+    transform: rotate(-45deg) translate(1px, -1px);
+  }
+  .check-view .label {
+    font-size: 14px; line-height: 1.35; color: var(--ink);
+  }
+  .check-view.done .label {
+    color: var(--muted); text-decoration: line-through;
+  }
+
+  .obs-box, .sig-box {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-top: 12px;
+  }
+  .obs-box h4, .sig-box h4 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--ink-2); margin: 0 0 10px;
+  }
+  .obs-box .content {
+    font-size: 14px; color: var(--ink);
+    white-space: pre-wrap;
+  }
+  .sig-box img {
+    max-width: 100%; height: auto;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+  }
+
+  .modal-actions {
+    padding: 16px 24px;
+    background: var(--card);
+    border-top: 1px solid var(--line);
+    display: flex; gap: 8px;
+    position: sticky; bottom: 0;
+  }
+  .modal-actions .btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    border: none; cursor: pointer;
+  }
+  .modal-actions .btn-primary {
+    background: var(--accent); color: #fff;
+  }
+  .modal-actions .btn-ghost {
+    background: var(--bg); color: var(--ink);
+    border: 1px solid var(--line);
+  }
+
+  @media (max-width: 640px) {
+    .container { padding: 16px 16px 60px; }
+    .checklist-card {
+      grid-template-columns: 40px 1fr auto;
+      gap: 12px; padding: 14px;
+    }
+    .checklist-card .arrow { display: none; }
+    .checklist-card .title { font-size: 14px; }
+    .modal-box { margin: 0; min-height: 100vh; border-radius: 0; }
+    .stat .value { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo">📊</div>
+  <div>
+    <h1>Dashboard de Checklists</h1>
+    <span class="subtitle">Validação e acompanhamento</span>
+  </div>
+  <button class="refresh" id="btnRefresh">↻ Atualizar</button>
+</header>
+
+<main class="container">
+  <div class="stats" id="stats"></div>
+
+  <div class="filters">
+    <span class="filter-label">Tipo:</span>
+    <button class="chip active" data-type="all">Todos</button>
+    <button class="chip" data-type="diario">🔧 Diário</button>
+    <button class="chip" data-type="agua">💧 Água</button>
+    <button class="chip" data-type="faxina">🧼 Faxina</button>
+    <input type="search" class="search" id="search" placeholder="🔍 Buscar responsável ou local..." />
+  </div>
+
+  <div id="content">
+    <div class="loading">
+      <div class="spinner"></div>
+      Carregando checklists...
+    </div>
+  </div>
+</main>
+
+<!-- Modal de detalhe -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div style="font-size:24px" id="modalIcon">📋</div>
+      <div>
+        <h2 style="margin:0; font-size:16px; font-family:'JetBrains Mono',monospace; font-weight:700; letter-spacing:0.02em" id="modalTitle"></h2>
+        <div style="font-size:12px; opacity:.8" id="modalDateLabel"></div>
+      </div>
+      <button class="close" id="btnClose">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btnPdf">📄 Baixar PDF</button>
+      <button class="btn btn-primary" style="flex:1" id="btnCloseBottom">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   CONFIG
+   ============================================================ */
+const SUPABASE_URL = 'https://nknvznmhdczalasrcyji.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Egit_cbT4QXFNdh-BwrmPA_Ea9Nqf14';
+const TABLE = 'checklists';
+
+/* ============================================================
+   DEFINIÇÕES DOS CHECKLISTS (pra montar a visualização)
+   ============================================================ */
+const CHECKLISTS = {
+  diario: {
+    title: 'Checklist Diário — Manutenção',
+    icon: '🔧',
+    categories: [
+      { title: 'Inspeção Geral', icon: '🔍', items: [
+        'Verificar limpeza e conservação das áreas comuns',
+        'Identificar vazamentos aparentes (água/esgoto)',
+        'Verificar iluminação (lâmpadas queimadas ou piscando)',
+        'Checar portas, portões e fechaduras',
+        'Observar ruídos anormais em equipamentos',
+      ]},
+      { title: 'Sistemas Hidráulicos', icon: '💧', items: [
+        'Verificar nível das cisternas (água potável e poço)',
+        'Checar funcionamento das bombas de água',
+        'Inspecionar sistema de tratamento de água',
+        'Verificar bomba de águas pluviais',
+        'Checar possíveis vazamentos nas tubulações',
+      ]},
+      { title: 'Casa de Bombas / Equipamentos', icon: '⚙️', items: [
+        'Casa de bomba bloco A — funcionamento normal',
+        'Casa de bomba bloco C — funcionamento normal',
+        'Verificar aquecedores (se houver)',
+        'Conferir pressão e ruídos dos sistemas',
+        'Checar quadro elétrico (sem sinais de aquecimento ou falhas)',
+      ]},
+      { title: 'Sistema de Esgoto / ETE', icon: '🧪', items: [
+        'Verificar funcionamento da ETE',
+        'Checar odores anormais',
+        'Inspecionar níveis e fluxo',
+        'Observar necessidade de limpeza/manutenção',
+      ]},
+      { title: 'Sistema Elétrico', icon: '🔌', items: [
+        'Verificar iluminação externa e interna',
+        'Testar dispositivos de emergência (quando aplicável)',
+        'Checar disjuntores e quadros elétricos',
+        'Identificar pontos de risco ou curto',
+      ]},
+      { title: 'Manutenções Corretivas Simples', icon: '🧹', items: [
+        'Troca de lâmpadas',
+        'Pequenos reparos hidráulicos',
+        'Ajustes em portas/fechaduras',
+        'Limpeza de ralos e grelhas',
+      ]},
+      { title: 'Registro de Ocorrências', icon: '📋', items: [
+        'Problemas identificados registrados',
+        'Equipe técnica / supervisão informada',
+        'Materiais solicitados (se necessário)',
+      ]},
+      { title: 'Finalização', icon: '✅', items: [
+        'Todas as atividades foram verificadas',
+        'Pendências reportadas',
+      ]},
+    ]
+  },
+  agua: {
+    title: 'Checklist de Sistemas de Água',
+    icon: '💧',
+    categories: [
+      { title: 'Aquecedor', icon: '🔥', items: [
+        'Verificar funcionamento geral',
+        'Inspecionar vazamentos',
+        'Checar válvulas de segurança',
+        'Limpar filtros (se houver)',
+        'Verificar pressão e temperatura',
+        'Inspecionar conexões elétricas ou de gás',
+        'Testar acionamento automático',
+      ]},
+      { title: 'Casa de Bomba — Bloco A e Bloco C', icon: '🚰', items: [
+        'Verificar funcionamento das bombas',
+        'Checar ruídos e vibrações anormais',
+        'Inspecionar vazamentos nas tubulações',
+        'Verificar pressão e vazão',
+        'Testar painéis elétricos e comandos',
+        'Conferir estado de válvulas e registros',
+        'Limpeza geral do ambiente',
+        'Verificar fixação e base das bombas',
+      ]},
+      { title: 'Bomba de Águas Pluviais', icon: '🌧️', items: [
+        'Testar acionamento automático (boia/sensor)',
+        'Verificar obstruções',
+        'Limpar grelhas e caixas de captação',
+        'Inspecionar tubulação de saída',
+        'Checar funcionamento em dias de chuva (se possível)',
+        'Verificar motor e parte elétrica',
+      ]},
+      { title: 'Sistema da ETE', icon: '🧪', items: [
+        'Verificar funcionamento geral do sistema',
+        'Inspecionar bombas e aeradores',
+        'Checar níveis dos tanques',
+        'Verificar odor anormal',
+        'Conferir dosagem de produtos químicos',
+        'Limpeza de grades e filtros',
+        'Analisar parâmetros básicos (pH, turbidez, etc.)',
+        'Verificar descarte de lodo',
+      ]},
+      { title: 'Sistema de Tratamento de Água', icon: '💧', items: [
+        'Verificar filtros e realizar retrolavagem',
+        'Checar dosadores de cloro ou outros produtos',
+        'Medir qualidade da água (pH, cloro residual)',
+        'Inspecionar bombas dosadoras',
+        'Verificar pressão do sistema',
+        'Checar estanqueidade (vazamentos)',
+      ]},
+      { title: 'Cisterna de Água de Poço', icon: '🏗️', items: [
+        'Verificar nível da água',
+        'Inspecionar limpeza interna',
+        'Checar presença de contaminação',
+        'Inspecionar tampas e vedação',
+        'Verificar bomba de recalque',
+        'Analisar qualidade da água periodicamente',
+      ]},
+      { title: 'Cisterna de Água Tratada', icon: '🚿', items: [
+        'Verificar nível e consumo',
+        'Inspecionar limpeza e higienização',
+        'Checar vedação da tampa',
+        'Verificar presença de sujeira ou algas',
+        'Conferir sistema de entrada e saída',
+        'Testar boias e sensores de nível',
+      ]},
+    ]
+  },
+  faxina: {
+    title: 'Checklist de Faxina — Governança',
+    icon: '🧼',
+    categories: [
+      { title: 'Quarto', icon: '🛏️', items: [
+        'Cama bem arrumada (lençóis limpos e esticados)',
+        'Travesseiros organizados e sem manchas',
+        'Poeira removida de móveis (criado, cabeceira, armário)',
+        'Espelhos limpos e sem marcas',
+        'Lixeiras vazias e higienizadas',
+        'Cortinas/persianas limpas e alinhadas',
+        'Chão limpo (sem cabelo, poeira ou manchas)',
+        'Cheiro agradável (sem mofo ou odores fortes)',
+      ]},
+      { title: 'Banheiro', icon: '🚿', items: [
+        'Vaso sanitário limpo e desinfetado (interno e externo)',
+        'Pia limpa e sem resíduos',
+        'Espelho sem manchas',
+        'Box/chuveiro limpo (sem marcas de sabão ou mofo)',
+        'Ralos limpos e sem odor',
+        'Toalhas limpas e bem dispostas',
+        'Itens repostos (papel higiênico, sabonete)',
+        'Chão limpo e seco',
+      ]},
+      { title: 'Cozinha', icon: '🍽️', items: [
+        'Pia limpa e sem louça acumulada',
+        'Bancadas higienizadas',
+        'Fogão limpo (sem gordura)',
+        'Micro-ondas limpo por dentro e por fora',
+        'Geladeira limpa e organizada (sem alimentos vencidos)',
+        'Lixeira limpa e com saco novo',
+        'Armários limpos externamente',
+        'Chão limpo e sem resíduos',
+      ]},
+      { title: 'Sala', icon: '🛋️', items: [
+        'Sofá limpo (sem sujeira, pelos ou manchas)',
+        'Mesas e superfícies limpas',
+        'Eletrônicos sem poeira',
+        'Objetos organizados',
+        'Chão limpo (varrido/aspirado e passado pano)',
+        'Vidros e espelhos limpos',
+      ]},
+      { title: 'Áreas Gerais', icon: '🚪', items: [
+        'Portas e maçanetas limpas',
+        'Interruptores higienizados',
+        'Rodapés sem poeira',
+        'Lâmpadas/luminárias limpas',
+        'Janelas limpas (vidros e trilhos)',
+      ]},
+      { title: 'Lavanderia / Varanda', icon: '🧺', items: [
+        'Tanque limpo',
+        'Máquina limpa externamente',
+        'Área livre de sujeira',
+        'Lixo removido',
+        'Piso limpo',
+      ]},
+      { title: 'Padrão Final (Inspeção)', icon: '⭐', items: [
+        'Ambiente com cheiro agradável',
+        'Nenhum item esquecido',
+        'Limpeza uniforme em todos os ambientes',
+        'Pronto para uso / hóspede / cliente',
+      ]},
+    ]
+  }
+};
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let allRecords = [];
+let filterType = 'all';
+let searchTerm = '';
+let currentDetail = null;
+
+/* ============================================================
+   FETCH DATA
+   ============================================================ */
+async function fetchChecklists() {
+  const url = `${SUPABASE_URL}/rest/v1/${TABLE}?select=*&order=created_at.desc&limit=200`;
+  const res = await fetch(url, {
+    headers: {
+      'apikey': SUPABASE_KEY,
+      'Authorization': `Bearer ${SUPABASE_KEY}`
+    }
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+  return await res.json();
+}
+
+async function load() {
+  const btn = document.getElementById('btnRefresh');
+  const content = document.getElementById('content');
+  btn.classList.add('loading');
+  try {
+    allRecords = await fetchChecklists();
+    render();
+  } catch (err) {
+    content.innerHTML = `
+      <div class="error">
+        <strong>Erro ao carregar:</strong> ${escapeHtml(err.message)}<br/>
+        Verifique a conexão e se o Supabase está configurado corretamente.
+      </div>
+    `;
+    console.error(err);
+  } finally {
+    btn.classList.remove('loading');
+  }
+}
+
+document.getElementById('btnRefresh').addEventListener('click', load);
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function render() {
+  renderStats();
+  renderList();
+}
+
+function renderStats() {
+  const total = allRecords.length;
+  const today = new Date().toISOString().slice(0,10);
+  const todayCount = allRecords.filter(r => r.date === today).length;
+
+  const avgProgress = total
+    ? Math.round(allRecords.reduce((acc, r) => acc + (r.progress_done / r.progress_total * 100), 0) / total)
+    : 0;
+
+  const incomplete = allRecords.filter(r => r.progress_done < r.progress_total).length;
+
+  document.getElementById('stats').innerHTML = `
+    <div class="stat">
+      <div class="label">Total de checklists</div>
+      <div class="value">${total}</div>
+      <div class="trend">Últimos 200 registros</div>
+    </div>
+    <div class="stat">
+      <div class="label">Hoje</div>
+      <div class="value">${todayCount}</div>
+      <div class="trend">Checklists preenchidos hoje</div>
+    </div>
+    <div class="stat">
+      <div class="label">Conclusão média</div>
+      <div class="value">${avgProgress}%</div>
+      <div class="trend">Itens marcados vs. total</div>
+    </div>
+    <div class="stat">
+      <div class="label">Com pendências</div>
+      <div class="value">${incomplete}</div>
+      <div class="trend">Menos de 100% concluído</div>
+    </div>
+  `;
+}
+
+function renderList() {
+  const content = document.getElementById('content');
+  let filtered = allRecords;
+  if (filterType !== 'all') {
+    filtered = filtered.filter(r => r.type === filterType);
+  }
+  if (searchTerm) {
+    const q = searchTerm.toLowerCase();
+    filtered = filtered.filter(r =>
+      (r.responsible || '').toLowerCase().includes(q) ||
+      (r.condo || '').toLowerCase().includes(q) ||
+      (r.observations || '').toLowerCase().includes(q)
+    );
+  }
+
+  if (!filtered.length) {
+    content.innerHTML = `
+      <div class="empty">
+        <div class="ico">📭</div>
+        <h3>Nenhum checklist encontrado</h3>
+        <p>Ajuste os filtros ou aguarde novos preenchimentos.</p>
+      </div>
+    `;
+    return;
+  }
+
+  content.innerHTML = '<div class="checklist-list"></div>';
+  const list = content.querySelector('.checklist-list');
+  filtered.forEach(rec => {
+    const cl = CHECKLISTS[rec.type];
+    if (!cl) return;
+    const d = new Date(rec.created_at);
+    const dateStr = d.toLocaleDateString('pt-BR');
+    const timeStr = d.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+    const pct = Math.round(rec.progress_done / rec.progress_total * 100);
+    const pctClass = pct < 50 ? 'critical' : pct < 90 ? 'low' : '';
+
+    const card = document.createElement('div');
+    card.className = 'checklist-card';
+    card.innerHTML = `
+      <div class="ico">${cl.icon}</div>
+      <div class="body">
+        <div class="title">${escapeHtml(cl.title)}</div>
+        <div class="meta">
+          <span>📅 ${dateStr} ${timeStr}</span>
+          <span>👤 ${escapeHtml(rec.responsible || '—')}</span>
+          ${rec.type !== 'faxina' && rec.condo ? `<span>🏢 ${escapeHtml(rec.condo)}</span>` : ''}
+          ${rec.signature ? '<span>✍️ Assinado</span>' : ''}
+          ${rec.observations ? '<span>📝 Com observações</span>' : ''}
+        </div>
+      </div>
+      <div class="progress-wrap">
+        <div class="pct ${pctClass}">${pct}%</div>
+        <div class="pct-label">${rec.progress_done}/${rec.progress_total}</div>
+      </div>
+      <div class="arrow">›</div>
+    `;
+    card.addEventListener('click', () => openDetail(rec));
+    list.appendChild(card);
+  });
+}
+
+/* ============================================================
+   FILTERS
+   ============================================================ */
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    filterType = chip.dataset.type;
+    renderList();
+  });
+});
+
+document.getElementById('search').addEventListener('input', e => {
+  searchTerm = e.target.value;
+  renderList();
+});
+
+/* ============================================================
+   DETAIL MODAL
+   ============================================================ */
+function openDetail(rec) {
+  currentDetail = rec;
+  const cl = CHECKLISTS[rec.type];
+  if (!cl) return;
+
+  const d = new Date(rec.created_at);
+  const dateStr = d.toLocaleDateString('pt-BR');
+  const timeStr = d.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+  const pct = Math.round(rec.progress_done / rec.progress_total * 100);
+
+  document.getElementById('modalIcon').textContent = cl.icon;
+  document.getElementById('modalTitle').textContent = cl.title;
+  document.getElementById('modalDateLabel').textContent = `${dateStr} às ${timeStr}`;
+
+  const body = document.getElementById('modalBody');
+  let html = `
+    <div class="meta-grid">
+      <div class="item">
+        <div class="label">Data</div>
+        <div class="value">${escapeHtml(rec.date || '—')} às ${escapeHtml(rec.time || '—')}</div>
+      </div>
+      <div class="item">
+        <div class="label">Responsável</div>
+        <div class="value">${escapeHtml(rec.responsible || '—')}</div>
+      </div>
+      ${rec.type !== 'faxina' ? `
+      <div class="item">
+        <div class="label">Local</div>
+        <div class="value">${escapeHtml(rec.condo || '—')}</div>
+      </div>` : ''}
+      <div class="item">
+        <div class="label">Conclusão</div>
+        <div class="value">${rec.progress_done}/${rec.progress_total} · ${pct}%</div>
+      </div>
+    </div>
+  `;
+
+  // categorias
+  let idx = 0;
+  cl.categories.forEach(cat => {
+    const startIdx = idx;
+    const items = cat.items.map((it, i) => {
+      const done = rec.checked[startIdx + i];
+      return `
+        <div class="check-view ${done ? 'done' : ''}">
+          <div class="box"></div>
+          <div class="label">${escapeHtml(it)}</div>
+        </div>
+      `;
+    }).join('');
+    const catDone = rec.checked.slice(startIdx, startIdx + cat.items.length).filter(Boolean).length;
+    html += `
+      <div class="category-view">
+        <div class="head">
+          <div class="ico">${cat.icon}</div>
+          <div class="title">${escapeHtml(cat.title)}</div>
+          <div class="cat-progress ${catDone === cat.items.length ? 'complete' : ''}">${catDone}/${cat.items.length}</div>
+        </div>
+        <div class="items">${items}</div>
+      </div>
+    `;
+    idx += cat.items.length;
+  });
+
+  if (rec.observations) {
+    html += `
+      <div class="obs-box">
+        <h4>Observações</h4>
+        <div class="content">${escapeHtml(rec.observations)}</div>
+      </div>
+    `;
+  }
+
+  if (rec.signature) {
+    html += `
+      <div class="sig-box">
+        <h4>Assinatura do responsável</h4>
+        <img src="${rec.signature}" alt="Assinatura"/>
+      </div>
+    `;
+  }
+
+  body.innerHTML = html;
+  document.getElementById('modalBg').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeDetail() {
+  document.getElementById('modalBg').classList.remove('show');
+  document.body.style.overflow = '';
+  currentDetail = null;
+}
+
+document.getElementById('btnClose').addEventListener('click', closeDetail);
+document.getElementById('btnCloseBottom').addEventListener('click', closeDetail);
+document.getElementById('modalBg').addEventListener('click', e => {
+  if (e.target.id === 'modalBg') closeDetail();
+});
+
+document.getElementById('btnPdf').addEventListener('click', () => {
+  if (!currentDetail) return;
+  const cl = CHECKLISTS[currentDetail.type];
+  const blob = buildPDF(currentDetail, cl);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const slug = cl.title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  a.download = `${slug}-${currentDetail.date}.pdf`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+/* ============================================================
+   PDF (mesmo do app)
+   ============================================================ */
+function buildPDF(rec, cl) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const pageW = 210, pageH = 297, margin = 15;
+  let y = margin;
+
+  const accent = [10, 77, 104];
+  const ink = [15, 23, 32];
+  const ink2 = [71, 85, 105];
+  const line = [229, 231, 235];
+
+  doc.setFillColor(...accent);
+  doc.rect(0, 0, pageW, 24, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(13);
+  doc.text(cl.title.toUpperCase(), margin, 12);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  const subtitle = rec.type === 'diario' ? 'Auxiliar de manutenção' :
+                   rec.type === 'agua' ? 'Acompanhamento (não diário)' : 'Inspeção de limpeza';
+  doc.text(subtitle, margin, 18);
+
+  y = 32;
+
+  doc.setTextColor(...ink);
+  doc.setFontSize(9);
+  doc.setDrawColor(...line);
+  doc.setFillColor(250, 250, 248);
+  doc.roundedRect(margin, y, pageW - margin*2, 22, 2, 2, 'FD');
+
+  doc.setFont('helvetica', 'bold');
+  doc.text('DATA', margin + 4, y + 6);
+  doc.text('HORA', margin + 44, y + 6);
+  doc.text('RESPONSÁVEL', margin + 84, y + 6);
+  if (rec.type !== 'faxina') doc.text('LOCAL', pageW - margin - 44, y + 6);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(11);
+  doc.text(rec.date || '—', margin + 4, y + 14);
+  doc.text(rec.time || '—', margin + 44, y + 14);
+  doc.text((rec.responsible || '—').substring(0, 22), margin + 84, y + 14);
+  if (rec.type !== 'faxina') doc.text((rec.condo || '—').substring(0, 20), pageW - margin - 44, y + 14);
+
+  const total = rec.checked.length;
+  const done = rec.checked.filter(Boolean).length;
+  const pct = Math.round(done / total * 100);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.text(`PROGRESSO`, margin + 4, y + 20);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`${done}/${total} itens · ${pct}%`, margin + 32, y + 20);
+
+  y += 28;
+
+  let itemIdx = 0;
+  cl.categories.forEach(cat => {
+    if (y > pageH - 40) { doc.addPage(); y = margin; }
+    doc.setFillColor(...accent);
+    doc.rect(margin, y, pageW - margin*2, 7, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.text(cat.title.toUpperCase(), margin + 3, y + 5);
+    const catDone = rec.checked.slice(itemIdx, itemIdx + cat.items.length).filter(Boolean).length;
+    doc.text(`${catDone}/${cat.items.length}`, pageW - margin - 3, y + 5, { align: 'right' });
+    y += 10;
+
+    doc.setTextColor(...ink);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    cat.items.forEach(it => {
+      if (y > pageH - 20) { doc.addPage(); y = margin; }
+      const checked = rec.checked[itemIdx];
+      doc.setDrawColor(...ink2);
+      doc.setLineWidth(0.3);
+      doc.rect(margin, y - 3.5, 4, 4);
+      if (checked) {
+        doc.setDrawColor(...accent);
+        doc.setLineWidth(0.8);
+        doc.line(margin + 0.7, y - 1.8, margin + 1.7, y - 0.6);
+        doc.line(margin + 1.7, y - 0.6, margin + 3.4, y - 3);
+        doc.setLineWidth(0.3);
+      }
+      const txt = doc.splitTextToSize(it, pageW - margin*2 - 8);
+      doc.setTextColor(checked ? 120 : ink[0], checked ? 120 : ink[1], checked ? 120 : ink[2]);
+      doc.text(txt, margin + 6, y);
+      y += (txt.length * 4.2) + 2;
+      itemIdx++;
+    });
+    y += 3;
+  });
+
+  if (rec.observations && rec.observations.trim()) {
+    if (y > pageH - 40) { doc.addPage(); y = margin; }
+    doc.setFillColor(...accent);
+    doc.rect(margin, y, pageW - margin*2, 7, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.text('OBSERVAÇÕES', margin + 3, y + 5);
+    y += 10;
+
+    doc.setTextColor(...ink);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    const obsLines = doc.splitTextToSize(rec.observations, pageW - margin*2);
+    obsLines.forEach(ln => {
+      if (y > pageH - 15) { doc.addPage(); y = margin; }
+      doc.text(ln, margin, y);
+      y += 5;
+    });
+    y += 5;
+  }
+
+  if (y > pageH - 50) { doc.addPage(); y = margin; }
+  y = Math.max(y, pageH - 50);
+
+  if (rec.signature) {
+    try {
+      doc.addImage(rec.signature, 'PNG', margin, y - 25, 80, 25);
+    } catch (e) { console.error(e); }
+  }
+
+  doc.setDrawColor(...ink2);
+  doc.setLineWidth(0.3);
+  doc.line(margin, y, margin + 80, y);
+  doc.setFontSize(8);
+  doc.setTextColor(...ink2);
+  doc.text(rec.responsible || 'Responsável', margin, y + 4);
+  doc.text('Assinatura do responsável', margin, y + 8);
+
+  const pageCount = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= pageCount; i++) {
+    doc.setPage(i);
+    doc.setFontSize(7);
+    doc.setTextColor(...ink2);
+    const genDate = new Date(rec.created_at).toLocaleString('pt-BR');
+    doc.text(`Gerado em ${genDate} · ${cl.title}`, margin, pageH - 6);
+    doc.text(`${i}/${pageCount}`, pageW - margin, pageH - 6, { align: 'right' });
+  }
+
+  return doc.output('blob');
+}
+
+/* ============================================================
+   UTILS
+   ============================================================ */
+function escapeHtml(s) {
+  if (s == null) return '';
+  return String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+load();
+
+// auto-refresh a cada 60 segundos
+setInterval(load, 60000);
+</script>
+</body>
+</html>
