@@ -367,12 +367,17 @@
   .sig-canvas-wrap {
     position: relative;
     background: #fff;
-    border: 2px dashed var(--line-2);
+    border: 2px dashed #9fb2c8;
     border-radius: var(--radius-sm);
     overflow: hidden;
     touch-action: none;
+    box-shadow: inset 0 0 0 1px rgba(15, 23, 32, 0.04);
   }
-  .sig-canvas-wrap.has-signature { border-style: solid; border-color: var(--accent); }
+  .sig-canvas-wrap.has-signature {
+    border-style: solid;
+    border-color: #0A4D68;
+    box-shadow: inset 0 0 0 1px rgba(10, 77, 104, 0.12);
+  }
   .sig-canvas {
     display: block;
     width: 100%;
@@ -382,12 +387,13 @@
   .sig-placeholder {
     position: absolute; inset: 0;
     display: flex; align-items: center; justify-content: center;
-    color: var(--muted); font-size: 14px;
+    color: #5f728e; font-size: 16px;
+    font-weight: 500;
     pointer-events: none;
     flex-direction: column; gap: 4px;
   }
   .sig-placeholder.hidden { display: none; }
-  .sig-placeholder .big { font-size: 22px; opacity: .4; }
+  .sig-placeholder .big { font-size: 24px; opacity: .65; }
   .sig-clear {
     position: absolute; top: 8px; right: 8px;
     background: rgba(255,255,255,.92);
@@ -1163,8 +1169,8 @@ function initSignaturePad() {
   canvas.style.height = h + 'px';
   sigCtx = canvas.getContext('2d');
   sigCtx.scale(dpr, dpr);
-  sigCtx.strokeStyle = '#0F1720';
-  sigCtx.lineWidth = 2;
+  sigCtx.strokeStyle = '#0A2233';
+  sigCtx.lineWidth = 3.8;
   sigCtx.lineCap = 'round';
   sigCtx.lineJoin = 'round';
 
