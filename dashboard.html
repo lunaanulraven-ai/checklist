@@ -76,6 +76,19 @@
     font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
     display: flex; align-items: center; gap: 6px;
   }
+  .topbar .go-form {
+    background: rgba(255,255,255,.15); border: none; color: #fff;
+    padding: 10px 14px; border-radius: 10px; cursor: pointer;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    display: flex; align-items: center; gap: 6px;
+    min-height: 40px;
+  }
+  .topbar .go-form:hover { background: rgba(255,255,255,.25); }
+  .topbar .go-form:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
   .topbar .refresh:hover { background: rgba(255,255,255,.25); }
   .topbar .refresh.loading { opacity: .6; pointer-events: none; }
 
@@ -420,6 +433,7 @@
     background: var(--bg); color: var(--ink);
     border: 1px solid var(--line);
   }
+  
 
   @media (max-width: 640px) {
     .container { padding: 16px 16px 60px; }
@@ -442,6 +456,7 @@
     <h1>Dashboard de Checklists</h1>
     <span class="subtitle">Validação e acompanhamento</span>
   </div>
+  <button class="go-form" id="btnGoForm" aria-label="Voltar para o formulário">📝 Formulário</button>
   <button class="refresh" id="btnRefresh">↻ Atualizar</button>
 </header>
 
@@ -727,6 +742,9 @@ async function load() {
 }
 
 document.getElementById('btnRefresh').addEventListener('click', load);
+document.getElementById('btnGoForm').addEventListener('click', () => {
+  window.location.href = 'index.html';
+});
 
 /* ============================================================
    RENDER

@@ -78,6 +78,15 @@
     padding: 8px 12px; border-radius: 8px; cursor: pointer;
     font-family: 'JetBrains Mono', monospace; font-size: 10px;
     font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    min-width: 40px;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .topbar .dashbtn:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
   }
 
   .screen { display: none; padding: 20px 16px 120px; max-width: 640px; margin: 0 auto; }
@@ -297,18 +306,61 @@
     text-decoration-thickness: 1.5px;
   }
 
-  .obs-block, .sig-block {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 16px;
-    margin-top: 16px;
-  }
-  .obs-block h3, .sig-block h3 {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px; font-weight: 700;
-    letter-spacing: 0.12em; text-transform: uppercase;
-    color: var(--ink-2); margin: 0 0 10px;
+.obs-block, .sig-block {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-top: 16px;
+}
+
+.obs-block h3, .sig-block h3 {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+  margin: 0 0 12px;
+  display: inline-flex;        /* pill continua */
+  align-items: center;
+  gap: 6px;
+  background: var(--accent);
+  padding: 7px 10px;
+  border-radius: 999px;
+  /* 👇 ISSO AQUI É O QUE FALTAVA */
+  width: fit-content;
+}
+
+/* 👇 ADICIONAR: estilo próprio do textarea de observações */
+.obs-block textarea {
+  display: block;
+  width: 100%;
+  min-height: 132px;
+  font-family: 'Instrument Sans', sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  color: var(--ink);
+  outline: none;
+  resize: vertical;
+  transition: border-color .15s, box-shadow .15s;
+}
+.obs-block textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(10,77,104,.12);
+}
+.obs-block textarea::placeholder {
+  color: var(--muted);
+}
+
+  #fieldObs {
+    min-height: 132px;
+    font-size: 15px;
+    line-height: 1.45;
   }
 
   /* Signature pad */
@@ -461,7 +513,7 @@
     Checklists
     <span class="subtitle" id="topSubtitle">Manutenção predial</span>
   </h1>
-  <button class="dashbtn" id="btnDash" title="Abrir dashboard">📊</button>
+  <button class="dashbtn" id="btnDash" title="Abrir dashboard" aria-label="Abrir dashboard">📊</button>
 </header>
 
 <div class="sync-indicator" id="syncIndicator">
@@ -520,7 +572,7 @@
   <div id="categoriesWrap"></div>
 
   <div class="obs-block">
-    <h3>Observações gerais</h3>
+    <h3>📝 Observações gerais</h3>
     <textarea id="fieldObs" placeholder="Anote aqui pendências, ocorrências ou observações..."></textarea>
   </div>
 
@@ -544,7 +596,7 @@
 
 <div class="actions" id="actionsBar" style="display:none">
   <button class="btn btn-ghost" id="btnSave">💾 Salvar</button>
-  <button class="btn btn-wa" id="btnFinish">📤 Finalizar + WhatsApp</button>
+  <button class="btn btn-primary" id="btnFinish">✅ Finalizar</button>
 </div>
 
 <div class="actions" id="actionsBarView" style="display:none">
@@ -875,19 +927,19 @@ function showScreen(id) {
     back.classList.remove('show');
     top.firstChild.textContent = 'Checklists';
     sub.textContent = 'Manutenção predial';
-    dashbtn.style.display = 'block';
+    dashbtn.style.display = 'inline-flex';
   } else if (id === 'screenDetail') {
     back.classList.add('show');
     top.firstChild.textContent = currentChecklist.title;
     sub.textContent = currentChecklist.subtitle;
     actions.style.display = 'flex';
-    dashbtn.style.display = 'none';
+    dashbtn.style.display = 'inline-flex';
   } else if (id === 'screenView') {
     back.classList.add('show');
     top.firstChild.textContent = currentChecklist.title;
     sub.textContent = 'Visualizando histórico';
     actionsView.style.display = 'flex';
-    dashbtn.style.display = 'none';
+    dashbtn.style.display = 'inline-flex';
   }
   window.scrollTo(0, 0);
 }
@@ -988,8 +1040,8 @@ function startChecklist(typeId) {
       checked: currentChecklist.categories.flatMap(c => c.items.map(() => false))
     };
   }
-  renderDetail();
   showScreen('screenDetail');
+  renderDetail();
 }
 
 function renderDetail() {
@@ -1200,15 +1252,12 @@ document.getElementById('btnFinish').addEventListener('click', async () => {
     showToast('⚠️ Preencha o nome do responsável');
     return;
   }
-  const rec = saveCurrentToHistory();
+  saveCurrentToHistory();
   clearDraft();
 
   showToast('Enviando ao servidor...');
   await trySyncPending();
-
-  // gera PDF e compartilha via WhatsApp
-  const pdfBlob = buildPDF(rec, CHECKLISTS[rec.type]);
-  await shareViaWhatsApp(rec, pdfBlob);
+  showToast('Checklist finalizado e registrado ✓');
 
   renderHome();
   showScreen('screenHome');
